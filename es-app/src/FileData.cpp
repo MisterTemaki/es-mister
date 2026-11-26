@@ -865,6 +865,18 @@ bool FileData::launchGame(Window* window, LaunchGameOptions options)
 
 	if (exitCode >= 200 && exitCode <= 300)
 		window->pushGui(new GuiMsgBox(window, _("AN ERROR OCCURRED") + ":\r\n" + getMessageFromExitCode(exitCode), _("OK"), nullptr, GuiMsgBoxIcon::ICON_ERROR));
+#ifdef MISTER
+	// mister-launch.sh's exit 3: the system's MiSTer core is not on the SD card, nothing was loaded (the file
+	// it leaves names the core)
+	if (exitCode == 3)
+	{
+		const std::string note = "/tmp/es-mister.missing-core";
+		const std::string core = Utils::String::trim(Utils::FileSystem::readAllText(note));
+		Utils::FileSystem::removeFile(note);
+		window->pushGui(new GuiMsgBox(window, _("THE MISTER CORE FOR THIS SYSTEM IS NOT INSTALLED") + (core.empty() ? "" : ":\r\n" + core + "_*.rbf"),
+			_("OK"), nullptr, GuiMsgBoxIcon::ICON_ERROR));
+	}
+#endif
 
 	LAUNCH_STEP("launch: done");
 	return exitCode == 0;

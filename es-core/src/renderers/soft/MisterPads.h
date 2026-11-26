@@ -40,8 +40,9 @@ namespace Renderer
 			// ES's thread
 			bool hidden();           // ES's console not on the screen: what is pressed is not for ES
 			// a button of a controller (SDL's device path and index) pressed or let go: true when it is (part
-			// of) the MiSTer menu's, which ES keeps; ask true when the press asks for the MiSTer menu
-			bool menuButton(const std::string& devicePath, int button, bool pressed, bool& ask);
+			// of) the MiSTer menu's, which ES keeps; ask true when the press asks for the MiSTer menu,
+			// combination true when that menu is two buttons held together (Select + Start, say), not one
+			bool menuButton(const std::string& devicePath, int button, bool pressed, bool& ask, bool& combination);
 			// The buttons of a controller (its device path) as SDL numbers them on this kernel, against the
 			// numbers a mapping made for the standard gamepad buttons alone gives them (SDL's database,
 			// Batocera's es_input.cfg): the MiSTer's hid-playstation also gives the DualSense BTN_Z, after

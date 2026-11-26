@@ -828,10 +828,20 @@ bool InputManager::parseEvent(const SDL_Event& ev, Window* window)
 				(int)ev.jbutton.which, config->getDeviceName().c_str(), config->getDevicePath().c_str(), config->getDeviceId(), (int)ev.jbutton.button,
 				names.c_str(), config->isMappedTo("start", pressed) ? 1 : 0, config->isMappedTo("select", pressed) ? 1 : 0);
 		}
-		bool ask = false;
-		if (config != nullptr && Renderer::Soft::MisterPads::menuButton(config->getDevicePath(), ev.jbutton.button, ev.jbutton.state == SDL_PRESSED, ask))
+		bool ask = false, combination = false;
+		if (config != nullptr && Renderer::Soft::MisterPads::menuButton(config->getDevicePath(), ev.jbutton.button, ev.jbutton.state == SDL_PRESSED, ask, combination))
 		{
-			if (ask)
+			// Main_MiSTer's menu on buttons ES needs as well (its menu's, the options', choosing, going back, the
+			// d-pad): on Select + Start, say, ES kept both and had no menu at all. ES has such a button too;
+			// one of them alone asks nothing (Menu > Quit leaves ES), two held together still ask.
+			const Input input(ev.jbutton.which, TYPE_BUTTON, ev.jbutton.button, ev.jbutton.state == SDL_PRESSED, false);
+			static const char* const needed[] = { "start", "select", "a", "b", "up", "down", "left", "right" };
+			bool esButton = false;
+			for (const char* name : needed)
+				esButton = esButton || config->isMappedAs(name, input);
+			if (esButton)
+				window->input(config, input);
+			if (ask && (combination || !esButton))
 				askMisterMenu(window);
 			return true;
 		}

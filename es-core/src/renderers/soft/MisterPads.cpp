@@ -87,6 +87,12 @@ namespace Renderer
 					fclose(f);
 					if (got < 23)
 						return false;
+					// one button: its code in the first word, the second 0 (Main_MiSTer then reads it as the same
+					// code twice, input.h). A button held for a while (the first word's low half 0xFFFF, input.h's
+					// OSD_HOLD_MARKER) is not taken: pressed shortly it is an ordinary button, and Main_MiSTer
+					// times the hold itself.
+					if (map[22] == 0)
+						map[22] = map[21];
 					for (int i = 0; i < 2; i++)
 					{
 						const uint32_t code = map[21 + i];
@@ -255,14 +261,16 @@ namespace Renderer
 				return false;
 			}
 
-			bool menuButton(const std::string& devicePath, int button, bool pressed, bool& ask)
+			bool menuButton(const std::string& devicePath, int button, bool pressed, bool& ask, bool& combination)
 			{
 				ask = false;
+				combination = false;
 				std::lock_guard<std::mutex> guard(lock);
 				for (Pad& pad : pads)
 				{
 					if (pad.path != devicePath)
 						continue;
+					combination = pad.buttons[0] != pad.buttons[1];
 					bool mine = false;
 					for (int i = 0; i < 2; i++)
 						if (pad.buttons[i] == button)
@@ -358,7 +366,7 @@ namespace Renderer
 			void shown(bool) { }
 			bool hidden() { return false; }
 			bool holds(dev_t) { return false; }
-			bool menuButton(const std::string&, int, bool, bool& ask) { ask = false; return false; }
+			bool menuButton(const std::string&, int, bool, bool& ask, bool& combination) { ask = combination = false; return false; }
 			std::map<int, int> standardRenumbering(const std::string&, int& oldStart, int& newStart) { oldStart = newStart = -1; return std::map<int, int>(); }
 			std::map<int, int> renumberingOf(const std::vector<int>&, int& oldStart, int& newStart) { oldStart = newStart = -1; return std::map<int, int>(); }
 			void giveBack(const char*) { }
