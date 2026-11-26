@@ -5,11 +5,13 @@ What it is
 ----------
 Batocera's frontend (EmulationStation, with the Carbon theme) running on the
 MiSTer's ARM, drawn in software (the MiSTer has no GPU) on the Linux
-framebuffer, which the MiSTer shows on the TV (drawn at 1280x720, its frames
-are enlarged by EmulationStation itself to fill a 1080p screen: FILL below).
-Pick a game, play it on its MiSTer core, and come back to the frontend.
+framebuffer, which the MiSTer shows on the TV. Pick a game, play it on its
+MiSTer core, and come back to the frontend.
 
-This package draws at __ES_SIZE__ (SIZE in es-mister.ini).
+This package draws at SIZE=__ES_SIZE__ (es-mister.ini). auto follows the
+screen the MiSTer outputs: 1280x720 on a 1080p TV (enlarged by
+EmulationStation itself to fill it: FILL below), 640x480 on a CRT TV at
+640x480, the screen's own size up to 720 lines.
 
 Installing
 ----------
@@ -18,7 +20,8 @@ Installing
      /media/fat/Scripts/__ES_SCRIPT__.sh
    Updating: extract it over the old one. Games, covers and EmulationStation's
    own settings stay; __ES_DIR__/es-mister.ini is replaced with the default
-   one (save yours first if you changed it).
+   one. Settings of your own go in __ES_DIR__/es-mister.user.ini instead (the
+   same lines, read after es-mister.ini; no update has it).
    Updating from 0.10 beta 5 or earlier (the folder es-mister-720p): first
    rename /media/fat/es-mister-720p to /media/fat/__ES_DIR__ (EmulationStation's
    settings and caches stay), then extract, and delete the old launcher
@@ -27,11 +30,20 @@ Installing
 3. Games stay in the MiSTer's usual folders (games/NES, games/SNES,
    games/MegaDrive, games/GBA, games/PSX...; arcade in _Arcade; the Sharp
    X68000 as the MGL files in _Computer/_X68000 Games, each starting its game's
-   disks as the MiSTer menu does). A system with two usual folders (games/GBC
-   or games/GAMEBOY, games/GameGear or games/SMS, games/Atari2600 or
-   games/ATARI7800) shows the first of them that exists. The systems and their
-   folders are listed in __ES_DIR__/systems.tsv. Games inside .zip files are
-   listed for the Virtual Boy (they usually come zipped), not yet elsewhere.
+   disks as the MiSTer menu does), on the SD card or on a USB drive (an SSD,
+   say): each system shows the folder the MiSTer menu opens for its core,
+   looked for as the MiSTer looks for it, USB drives first (usb0 to usb5,
+   then the network share, the SD card's cifs folder, the SD card), on each
+   games/SNES or SNES at its root. So games on a USB drive are found even
+   when the SD card has a games folder of the same name (empty, say). A
+   system with two usual folders (games/GBC or games/GAMEBOY, games/GameGear
+   or games/SMS, games/Atari2600 or games/ATARI7800) shows the first of them
+   that exists. The systems and their folders are listed in
+   __ES_DIR__/systems.tsv; logs/es-mister.log lists those found off the SD
+   card at each start. Games inside .zip files are listed for the Virtual Boy
+   (they usually come zipped), not yet elsewhere. A game whose MiSTer core is
+   not on the SD card (_Console/3DO_*.rbf, say) is not started: a message
+   names the core.
 
 Space needed on the SD card
 ---------------------------
@@ -55,7 +67,15 @@ Using it
 - Keyboard: arrows, Enter (choose), Esc (back), Space (menu).
   Controllers: the common ones are recognised; otherwise EmulationStation asks
   you to set the buttons up. On a controller, Select opens the menu, and Start
-  opens a game list's options (on the systems: the quick Quit menu).
+  opens a game list's options (on the systems: the quick Quit menu). They do
+  so also when your MiSTer menu button is Select, Start, or both held
+  together (MiSTer's Define joystick buttons): both held together then ask to
+  go back to the MiSTer menu, and Select alone or Start alone is
+  EmulationStation's (Menu > Quit goes back to the MiSTer menu).
+- Game lists: as covers in a grid (Icons, the default) or as a list with the
+  game's cover on the right (Detailed): Menu > User interface settings >
+  Gamelist view style, or for one system: Start in its list > Gamelist view
+  style.
 - The language is chosen in Menu > System settings > Language (English at first).
 - Drawing times go to logs/es-mister-stats.txt every 600 frames.
   EmulationStation's own frame counter (Show framerate) works too, but it
@@ -127,15 +147,22 @@ IGDB works too, with your own Twitch Client ID and Secret (Accounts tab).
 
 Settings
 --------
-/media/fat/__ES_DIR__/es-mister.ini:
-  SIZE=__ES_SIZE__   the size EmulationStation draws at: auto is the screen's
-                 (1920x1080 on a 1080p TV), the sharpest and the slowest;
-                 auto/2 is half of it, auto/3 a third, or WIDTHxHEIGHT
-  FILL=1         1 = the picture fills the screen when SIZE is WIDTHxHEIGHT:
-                 EmulationStation enlarges its frames to the screen's size
-                 (1280x720 on a 1080p TV: 1.5 times); 0 = the MiSTer
-                 enlarges them only by whole times (1280x720 stays in the
-                 middle of a 1080p screen)
+/media/fat/__ES_DIR__/es-mister.ini (replaced by an update: put your own
+changes in /media/fat/__ES_DIR__/es-mister.user.ini, read after it):
+  SIZE=__ES_SIZE__   the size EmulationStation draws at. auto: from the
+                 screen's, the size the MiSTer gives its Linux framebuffer
+                 (video_mode in MiSTer.ini): the screen's own up to 720 lines
+                 (640x480 on a CRT TV at 640x480, 1280x720 on a 720p TV),
+                 above that 720 lines with the screen's shape (1280x720 on a
+                 1080p TV), enlarged to fill it. Or WIDTHxHEIGHT (640x480,
+                 1280x720...), or auto/2, auto/3: half or a third of the
+                 screen's size
+  FILL=1         1 = the picture fills the screen when SIZE is auto or
+                 WIDTHxHEIGHT: EmulationStation enlarges its frames to the
+                 screen's size (1280x720 on a 1080p TV: 1.5 times); 0 = the
+                 MiSTer enlarges them only by whole times (1280x720 stays in
+                 the middle of a 1080p screen), and auto is the screen's whole
+                 size (1920x1080 on 1080p: the sharpest, and the slowest)
   MENU_ASK=1     1 = the controller's button for the MiSTer menu (the
                  DualSense's PS) asks first, and yes closes EmulationStation;
                  0 = it opens the MiSTer menu over it at once
@@ -162,9 +189,9 @@ Settings
   PREFETCH=1     1 = the games folders, gamelists, theme and EmulationStation
                  itself read in the background while the start waits for the
                  MiSTer menu (a faster first start after switching the MiSTer
-                 on); only read, nothing written; 0 = not. Only with SIZE=auto
-                 or FILL=0: otherwise EmulationStation starts at once and reads
-                 them itself meanwhile
+                 on); only read, nothing written; 0 = not. Only with FILL=0 or
+                 SIZE=auto/N: otherwise EmulationStation starts at once and
+                 reads them itself meanwhile
   STOP_SERVICES="bgm zaparoo arcsnd"
                  what else runs on the MiSTer, closed while EmulationStation
                  runs (so that it has the processor and the memory to itself)

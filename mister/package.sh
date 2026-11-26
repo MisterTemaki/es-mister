@@ -17,9 +17,12 @@ TOOLS=$WORK/toolchain
 STAGE=$WORK/package
 VERSION=${VERSION:-$(git -C "$ROOT" describe --always --dirty 2>/dev/null || echo dev)}
 # ES_SIZE=1280x720 (say): ES drawn at that size (SIZE in es-mister.ini) and the theme's pictures made for it;
-# unset, SIZE=auto (the MiSTer's own) and the pictures made for 1080p
+# unset or auto, SIZE=auto (from the screen's: up to 720 lines) and the pictures made for 1280x720
 ES_SIZE=${ES_SIZE:-}
-THEME_SIZE=${ES_SIZE:-1920x1080}
+case "$ES_SIZE" in
+'' | auto) THEME_SIZE=1280x720 ;;
+*) THEME_SIZE=$ES_SIZE ;;
+esac
 # ES_NAME=mistercera_fe (say): the folder on the SD card (/media/fat/NAME)
 ES_NAME=${ES_NAME:-emulationstation}
 # ES_SCRIPT=Mistercera_FE (say): the script, as the MiSTer's Scripts menu lists it (Scripts/SCRIPT.sh); no spaces
@@ -74,12 +77,16 @@ cp "$ROOT/mister/scripts/es-mister.sh" "$ROOT/mister/scripts/mister-launch.sh" "
 sed -e "s|^ES=/media/fat/emulationstation$|ES=/media/fat/$ES_NAME|" "$ROOT/mister/scripts/emulationstation.sh" >"$STAGE/Scripts/$ES_SCRIPT.sh"
 grep -q "^ES=/media/fat/$ES_NAME$" "$STAGE/Scripts/$ES_SCRIPT.sh" || { echo "the Scripts launcher has no ES= line to set" >&2; exit 1; }
 cat >"$ES/es-mister.ini" <<'EOF'
-# EmulationStation on the MiSTer: settings read by es-mister.sh and mister-launch.sh
+# EmulationStation on the MiSTer: settings read by es-mister.sh and mister-launch.sh.
+# An update replaces this file. To keep a change across updates, write it in es-mister.user.ini beside this
+# file instead (SIZE=640x480, say): it is read after this one, and no update has it.
 
-# The size ES draws at. auto: the size the MiSTer gives the Linux framebuffer for its menu, which
-# follows the screen (video_mode in MiSTer.ini): the sharpest, and the slowest (a 1080p screen is nine
-# times the pixels of 640x360). auto/2: half of it (960x540 on 1080p), auto/3: a third (640x360 on
-# 1080p, the fastest). Or WIDTHxHEIGHT.
+# The size ES draws at. auto: from the screen's (the size the MiSTer gives the Linux framebuffer, which follows
+# video_mode in MiSTer.ini): the screen's own up to 720 lines (a CRT TV's 640x480, 720x576, 1280x720), above
+# that 720 lines with the screen's shape (1280x720 on a 1080p screen), enlarged to fill it (FILL=1). Or
+# WIDTHxHEIGHT (640x480, 1280x720...). auto/2, auto/3: the framebuffer at a half or a third of the screen's size
+# with ES drawing at it (960x540, 640x360 on 1080p). With FILL=0, auto is the screen's whole size (1920x1080 on
+# 1080p: the sharpest, and the slowest).
 SIZE=__ES_SIZE__
 
 # 1: the picture fills the screen with SIZE as WIDTHxHEIGHT: the framebuffer at the screen's size, and ES's
@@ -138,8 +145,8 @@ THEME_CACHE=1
 
 # 1: what EmulationStation reads first (games folders, gamelists, theme, itself) read in the background while
 # its start waits for the MiSTer menu, so that a start after switching the MiSTer on finds them in memory;
-# only read, nothing written; 0: not. Only with SIZE=auto or FILL=0: otherwise EmulationStation starts at once
-# and reads them itself meanwhile
+# only read, nothing written; 0: not. Only with FILL=0 or SIZE=auto/N: otherwise EmulationStation starts at
+# once and reads them itself meanwhile
 PREFETCH=1
 
 # What else runs on the MiSTer closed while ES runs (so that ES has the processor and the memory to itself) and
@@ -165,8 +172,10 @@ ARCADE_SKIP="cores _organized mame hbmame _alternatives"
 # DualShock 4) are always left out: pressing the pad was a mouse click.
 INPUT_IGNORE="MiSTer virtual input,Zaparoo"
 
-# Where games folders are looked for, in order (each system takes the first that has its folder)
-GAMES_ROOTS="/media/fat /media/usb0 /media/usb1 /media/usb2 /media/usb3 /media/usb4 /media/usb5 /media/fat/cifs"
+# Where games folders are looked for, in order, as the MiSTer menu looks for a core's (USB drives first, then the
+# network share, the SD card's CIFS share, the SD card): on each, FOLDER or games/FOLDER (games/SNES, say). Each
+# system takes the first that has its folder, the one the MiSTer menu opens for its core.
+GAMES_ROOTS="/media/usb0 /media/usb1 /media/usb2 /media/usb3 /media/usb4 /media/usb5 /media/network /media/fat/cifs /media/fat"
 EOF
 
 sed -i "s/^SIZE=__ES_SIZE__$/SIZE=${ES_SIZE:-auto}/" "$ES/es-mister.ini"

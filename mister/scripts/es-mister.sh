@@ -53,8 +53,33 @@ SPLASH_TIME=2.2
 STOP_SERVICES="bgm zaparoo arcsnd"
 ARCADE_SKIP="cores _organized mame hbmame _alternatives"
 INPUT_IGNORE="MiSTer virtual input,Zaparoo"
-GAMES_ROOTS="/media/fat /media/usb0 /media/usb1 /media/usb2 /media/usb3 /media/usb4 /media/usb5 /media/fat/cifs"
+GAMES_ROOTS="/media/usb0 /media/usb1 /media/usb2 /media/usb3 /media/usb4 /media/usb5 /media/network /media/fat/cifs /media/fat"
 [ -f "$ES/es-mister.ini" ] && . "$ES/es-mister.ini"
+# your own settings, kept across updates (the ZIP has no such file; es-mister.ini is replaced by an update)
+[ -f "$ES/es-mister.user.ini" ] && . "$ES/es-mister.user.ini"
+
+# SIZE=auto (with FILL=1): the size ES draws at follows the screen, the size Main_MiSTer gives the Linux
+# framebuffer for its console (written in the framebuffer driver's mode parameter: "8888 1 WIDTH HEIGHT
+# STRIDE"): the screen's own up to 720 lines (a CRT TV's 640x480 or 640x240, 720x576, 1280x720), above that 720
+# lines with the screen's shape (1280x720 on a 1080p screen, 960x720 on 1600x1200), enlarged to it (FILL). So a
+# CRT TV gets a picture of its own shape and size, as with SIZE=640x480, and a 1080p TV the 1280x720 of before.
+if [ "$SIZE" = auto ] && [ "$FILL" = 1 ]; then
+	screen_w=0
+	screen_h=0
+	read -r _ _ screen_w screen_h _ </sys/module/MiSTer_fb/parameters/mode 2>/dev/null
+	case "$screen_w:$screen_h" in
+	*[!0-9:]* | :* | *: | 0:* | *:0) SIZE=1280x720 ;;
+	*)
+		if [ "$screen_h" -gt 720 ]; then
+			# 720 lines, as wide as the screen's shape makes them (an even width)
+			SIZE=$(((screen_w * 720 + screen_h / 2) / screen_h / 2 * 2))x720
+		else
+			SIZE=${screen_w}x$screen_h
+		fi
+		;;
+	esac
+	echo "SIZE=auto: the screen ${screen_w}x$screen_h, drawn at $SIZE"
+fi
 
 # the framebuffer's size: SIZE, or with FILL=1 and SIZE as WIDTHxHEIGHT the screen's (unless the MiSTer
 # fills the screen with SIZE itself), ES's frames enlarged to it as they are copied (ES_SOFT_DRAW_SIZE)
@@ -63,6 +88,8 @@ case "$FILL:$SIZE" in
 1:auto*) ;;
 1:*x*) SCREEN=fill:$SIZE ;;
 esac
+# the same for the games ES starts (mister-launch.sh, a child of ES)
+export ES_MISTER_SCREEN=$SCREEN
 
 # Started from the Scripts menu and not shown on the script's console (below): Main_MiSTer takes no F9 until
 # the script has ended (emulationstation.sh, let end: scripts_release) and it has seen it end; its screen then
@@ -464,8 +491,12 @@ fill:*x*)
 	;;
 esac
 
-# the systems, from systems.tsv, each with the first games folder of its that exists (an
-# es_systems.cfg of your own: create es_systems.cfg.keep beside it and it is left as it is)
+# the systems, from systems.tsv, each with the games folder the MiSTer menu itself opens for its core (an
+# es_systems.cfg of your own: create es_systems.cfg.keep beside it and it is left as it is). As Main_MiSTer finds
+# a core's folder (file_io.cpp, findGamesDir): the USB drives first (usb0 to usb5), then the network share, the
+# SD card's CIFS share and the SD card (GAMES_ROOTS, in that order), on each <root>/<folder> (the old layout) or
+# <root>/games/<folder>, the first that exists. So games on an SSD in games/SNES are found even when the SD card
+# also has a games/SNES (empty, say), as the MiSTer menu finds them.
 # $1 with XML's special characters escaped, in REPLY: bash's own expansions, no sed or subshell (a fork and
 # an exec cost ~10-20 ms each on the MiSTer's ARM: with three a system, this file took ~3.9 s)
 xml() {
@@ -477,6 +508,28 @@ xml() {
 	REPLY=$s
 }
 SYSTEM_PATHS=()
+# the roots there are (a USB drive not plugged in: no /media/usbN), looked at once
+ROOTS=()
+for root in $GAMES_ROOTS; do
+	[ -d "$root" ] && ROOTS+=("$root")
+done
+echo "games folders looked for in: ${ROOTS[*]}"
+# $1's games folder in REPLY, empty when none exists
+games_dir() {
+	local root
+	for root in "${ROOTS[@]}"; do
+		if [ -d "$root/$1" ]; then
+			REPLY=$root/$1
+			return 0
+		fi
+		if [ -d "$root/games/$1" ]; then
+			REPLY=$root/games/$1
+			return 0
+		fi
+	done
+	REPLY=""
+	return 1
+}
 if [ ! -f "$CONFIG/es_systems.cfg.keep" ]; then
 	# made in memory and written at once: the SD card is mounted sync, so each line written on its own was a
 	# write to the card (~4 ms each, ~350 lines: ~1.5 s)
@@ -490,20 +543,16 @@ if [ ! -f "$CONFIG/es_systems.cfg.keep" ]; then
 			if [ "${folder:0:1}" = "@" ]; then
 				path=/media/fat/${folder:1}
 			else
-				# the first of the folders ("|" apart) that exists, in their order, on the first card or drive
-				# that has it
+				# the first of the folders ("|" apart) that exists, in their order, where the MiSTer menu
+				# finds it (games_dir)
 				rest=$folder
 				while [ -z "$path" ] && [ -n "$rest" ]; do
 					one=${rest%%|*}
 					if [ "$one" = "$rest" ]; then rest=""; else rest=${rest#*|}; fi
-					for root in $GAMES_ROOTS; do
-						if [ -d "$root/games/$one" ]; then
-							path=$root/games/$one
-							break
-						fi
-					done
+					games_dir "$one" && path=$REPLY
 				done
 				[ -n "$path" ] || path=/media/fat/games/${folder%%|*}
+				[ "${path#/media/fat/}" = "$path" ] && echo "$name: $path"
 			fi
 			SYSTEM_PATHS+=("$path")
 			cfg+="	<system>"$'\n'

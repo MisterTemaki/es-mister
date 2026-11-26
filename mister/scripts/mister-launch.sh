@@ -14,12 +14,14 @@ exec >>"$LOG" 2>&1
 SIZE=auto
 FILL=1
 [ -f "$ES/es-mister.ini" ] && . "$ES/es-mister.ini"
-# the framebuffer's size, as es-mister.sh chooses it
+[ -f "$ES/es-mister.user.ini" ] && . "$ES/es-mister.user.ini"
+# the framebuffer's size, as es-mister.sh chose it (SIZE=auto: from the screen's, ES_MISTER_SCREEN)
 SCREEN=$SIZE
 case "$FILL:$SIZE" in
 1:auto*) ;;
 1:*x*) SCREEN=fill:$SIZE ;;
 esac
+[ -n "${ES_MISTER_SCREEN:-}" ] && SCREEN=$ES_MISTER_SCREEN
 
 system=$1
 game=$2
@@ -53,6 +55,22 @@ cd32_disc() {
 		rm -f "$cfg.new"
 	fi
 }
+
+# The core, where Main_MiSTer looks for it (mra_loader.cpp, get_rbf): NAME.rbf or NAME_<date>.rbf in its folder
+# on the SD card, any case. Without it Main_MiSTer loads nothing ("No rbf found!") and the launch waited ~30 s
+# with ES's last picture on the screen, as if stuck: told at once instead (exit 3: ES says the core is missing).
+core_missing() {
+	local dir=/media/fat/${rbf%/*} name=${rbf##*/} count
+	[ "$rbf" = "${rbf#*/}" ] && dir=/media/fat
+	# (both as patterns, so that nullglob and nocaseglob apply to NAME.rbf too)
+	count=$(shopt -s nullglob nocaseglob; set -- "$dir/$name"[.]rbf "$dir/$name"_*.rbf; echo $#)
+	[ "$count" = 0 ]
+}
+if [ -n "$rbf" ] && [ "$rbf" != "-" ] && core_missing; then
+	echo "the core $rbf is not on the SD card (/media/fat/$rbf*.rbf): not launched"
+	echo "/media/fat/$rbf" >/tmp/es-mister.missing-core
+	exit 3
+fi
 
 ext=${game##*.}
 ext=.${ext,,}
