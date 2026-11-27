@@ -7,8 +7,9 @@ MiSTer/DE10-Nano's ARM: drawn in software (the MiSTer has no GPU) on the Linux
 framebuffer. Pick a game, play it on its MiSTer core, and come back to the
 frontend. Two versions are published:
 
-- **Mistercera FE** (latest release: [0.10 beta 6](https://github.com/MisterTemaki/es-mister/releases/latest)):
-  draws at 1280×720 and fills a 1080p screen. This is the version to use. Its
+- **Mistercera FE** (latest release: [0.10 beta 8](https://github.com/MisterTemaki/es-mister/releases/latest)):
+  draws at the screen's size up to 1280×720 and fills it (a 1080p TV, or a CRT
+  TV at 640×480). This is the version to use. Its
   sources are the [`audit-2026-11-16`](https://github.com/MisterTemaki/es-mister/tree/audit-2026-11-16) branch.
   It was called ES-MiSTer 720p up to 0.10 beta 5.
 - **ES-MiSTer 1080p** (release `mister-1080p-20261115`, this branch): an
@@ -21,7 +22,7 @@ frontend. Two versions are published:
 <p align="center"><sub>The Super Nintendo's games with their covers (Carbon theme, menu in Portuguese).</sub></p>
 
 [Download the latest release](https://github.com/MisterTemaki/es-mister/releases/latest)
-(`Mistercera_FE-0.10-beta6.zip`).
+(`Mistercera_FE-0.10-beta8.zip`).
 
 1. Extract the ZIP at the root of the MiSTer's SD card. You get
    `/media/fat/mistercera_fe/` and `/media/fat/Scripts/Mistercera_FE.sh`;
@@ -39,25 +40,31 @@ frontend. Two versions are published:
 Room on the SD card: about 100 MB, plus about 0.6 GB for every 1,000 games once
 their covers are downloaded.
 
-**Updating from 0.10 beta 5 or earlier** (the folder `es-mister-720p`): first
+**Updating:** from 0.10 beta 8 on, Menu > Updates & downloads > **Update
+Mistercera FE** finds the latest release, downloads it, checks it and installs
+it. From 0.10 beta 6 or 7, extract the new ZIP over the old one.
+**From 0.10 beta 5 or earlier** (the folder `es-mister-720p`): first
 rename `/media/fat/es-mister-720p` to `/media/fat/mistercera_fe` (the
 frontend's settings and caches stay), then extract the ZIP and delete the old
-`Scripts/es-mister-720p.sh`. Extracting always replaces
-`mistercera_fe/es-mister.ini` with the default settings: save yours first if
-you changed it.
+`Scripts/es-mister-720p.sh`. Updating always replaces
+`mistercera_fe/es-mister.ini` with the default settings: put settings of your
+own in `mistercera_fe/es-mister.user.ini` instead (read after it, kept by
+updates).
 
 What it does:
 
-- **Full screen at 1280×720** with the MiSTer's own output and `MiSTer.ini`
-  left as they are: the frontend enlarges its frames 1.5 times as it copies
-  them to a 1080p framebuffer.
+- **Full screen** with the MiSTer's own output and `MiSTer.ini` left as they
+  are: drawn at the screen's own size up to 720 lines (640×480 on a CRT TV at
+  640×480), and at 1280×720 enlarged 1.5 times on a 1080p TV.
 - **Games on their MiSTer cores:** a game starts at once; hold **Create +
   Options** for a second (Share + Options on a DualShock 4) to come back to the
   frontend. The controller's MiSTer menu button (the DualSense's PS) asks
-  before leaving for the MiSTer menu.
+  before leaving for the MiSTer menu; with Select + Start as the MiSTer menu,
+  both held together ask and each alone still opens the frontend's menus.
 - **Games in the MiSTer's usual folders** (`games/NES`, `games/SNES`,
   `games/MegaDrive`, …; arcade in `_Arcade`; the Sharp X68000 as the MGL files
-  in `_Computer/_X68000 Games`).
+  in `_Computer/_X68000 Games`), on the SD card or a USB drive: each system
+  shows the folder the MiSTer menu opens for its core, USB drives first.
 - **Covers without an account or a key** (Libretro-thumbnails, with Hasheous
   and TheGamesDB for the rest), kept decoded in a cache so that a cover seen
   before comes back about 20 times faster.
@@ -83,8 +90,8 @@ python3 -m pip install ziglang==0.17.1
 export MISTER_WORK=/path/to/es-mister-cache
 bash mister/build.sh deps
 bash mister/build.sh es
-ES_SIZE=1280x720 ES_NAME=mistercera_fe ES_SCRIPT=Mistercera_FE ES_TITLE="Mistercera FE" \
-  ES_VERSION="0.10 beta 6" ES_ZIP=Mistercera_FE-0.10-beta6 bash mister/package.sh
+ES_SIZE=auto ES_NAME=mistercera_fe ES_SCRIPT=Mistercera_FE ES_TITLE="Mistercera FE" \
+  ES_VERSION="0.10 beta 8" ES_ZIP=Mistercera_FE-0.10-beta8 bash mister/package.sh
 ```
 
 The ZIP ends up in `$MISTER_WORK/dist/`.
