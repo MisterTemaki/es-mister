@@ -18,10 +18,14 @@ Installing
 1. Extract the ZIP at the root of the MiSTer's SD card. You get:
      /media/fat/__ES_DIR__/          (the program, theme and settings)
      /media/fat/Scripts/__ES_SCRIPT__.sh
-   Updating: extract it over the old one. Games, covers and EmulationStation's
-   own settings stay; __ES_DIR__/es-mister.ini is replaced with the default
-   one. Settings of your own go in __ES_DIR__/es-mister.user.ini instead (the
-   same lines, read after es-mister.ini; no update has it).
+   Updating: Menu > Updates & downloads > Update Mistercera FE (with the
+   MiSTer on the network) looks for the latest release on GitHub and, if it
+   is newer, downloads it, checks it and installs it over this one, then
+   starts again. Or by hand: extract the release's ZIP over the old one.
+   Either way games, covers and EmulationStation's own settings stay;
+   __ES_DIR__/es-mister.ini is replaced with the default one. Settings of
+   your own go in __ES_DIR__/es-mister.user.ini instead (the same lines, read
+   after es-mister.ini; no update has it).
    Updating from 0.10 beta 5 or earlier (the folder es-mister-720p): first
    rename /media/fat/es-mister-720p to /media/fat/__ES_DIR__ (EmulationStation's
    settings and caches stay), then extract, and delete the old launcher

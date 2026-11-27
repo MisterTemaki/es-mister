@@ -73,7 +73,7 @@ llvm-strip -o "$ES/emulationstation" "$WORK/out/emulationstation"
 "$TOOLS/zcc" -O3 -s -static -pthread -o "$ES/es-mister-bench" "$ROOT/mister/es-mister-bench.c"
 "$TOOLS/zc++" -O2 -s -static -pthread -std=c++17 -I "$ROOT/es-core/src" -o "$ES/es-mister-replay" "$ROOT/mister/tests/replay.cpp" \
 	"$ROOT/es-core/src/renderers/soft/SoftCapture.cpp" "$ROOT/es-core/src/renderers/soft/SoftRaster.cpp"
-cp "$ROOT/mister/scripts/es-mister.sh" "$ROOT/mister/scripts/mister-launch.sh" "$ROOT/mister/systems.tsv" "$ES/"
+cp "$ROOT/mister/scripts/es-mister.sh" "$ROOT/mister/scripts/mister-launch.sh" "$ROOT/mister/scripts/mistercera-update.sh" "$ROOT/mister/systems.tsv" "$ES/"
 sed -e "s|^ES=/media/fat/emulationstation$|ES=/media/fat/$ES_NAME|" "$ROOT/mister/scripts/emulationstation.sh" >"$STAGE/Scripts/$ES_SCRIPT.sh"
 grep -q "^ES=/media/fat/$ES_NAME$" "$STAGE/Scripts/$ES_SCRIPT.sh" || { echo "the Scripts launcher has no ES= line to set" >&2; exit 1; }
 cat >"$ES/es-mister.ini" <<'EOF'

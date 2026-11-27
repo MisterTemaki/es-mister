@@ -625,8 +625,10 @@ if(MISTER)
     mister/tests/texture-test.cpp
     mister/tests/picture-cache-test.cpp
     mister/tests/libretro-test.cpp
+    mister/tests/release-test.cpp
     mister/tests/ApiSystemStub.cpp
     es-app/src/scrapers/LibretroArt.cpp
+    es-app/src/MisterRelease.cpp
   )
   target_include_directories(es-mister-tests PRIVATE ${COMMON_INCLUDE_DIRS} ${CMAKE_CURRENT_SOURCE_DIR}/mister/tests ${CMAKE_CURRENT_SOURCE_DIR}/es-app/src)
   target_link_libraries(es-mister-tests es-core ${COMMON_LIBRARIES})

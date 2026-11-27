@@ -404,6 +404,8 @@ es_settings() {
 	# for F9, when Main_MiSTer shows its menu's background over ES after a video re-initialization of its (the
 	# TV turned on or woken up): ES's screen shown again
 	export ES_MISTER_HELPER=$ES/es-mister-helper
+	# this folder, for ES's Menu > Updates & downloads > Update Mistercera FE (mistercera-update.sh)
+	export ES_MISTER_DIR=$ES
 	# ES's first frame (the splash) kept there, painted by es-mister-helper at the next start from the Scripts
 	# menu before ES draws
 	export ES_SPLASH_SNAPSHOT=$ES/cache/splash.snapshot
@@ -456,9 +458,9 @@ es_settings() {
 	# for a mouse: pressing the pad (easily done reaching for Create or Options, on either side of it) was a
 	# click, which closed the menu just opened or cancelled the press
 	export SDL_EVDEV_IGNORE="${INPUT_IGNORE:+$INPUT_IGNORE,}Controller Touchpad"
-	# RESTART SYSTEM and SHUTDOWN OPERATING SYSTEM in ES's menu leave these (ES's processQuitMode) for
-	# below
-	rm -f /tmp/reboot.please /tmp/shutdown.please
+	# RESTART SYSTEM and SHUTDOWN OPERATING SYSTEM in ES's menu, and an update installed by ES (which
+	# starts it again), leave these (ES's processQuitMode) for below
+	rm -f /tmp/reboot.please /tmp/shutdown.please /tmp/restart.please
 }
 
 # With FILL=1 and SIZE as WIDTHxHEIGHT the size ES draws at is known before the framebuffer is on: ES starts
@@ -712,3 +714,14 @@ fi
 # back to the MiSTer menu, and what was closed while ES ran started again
 "$ES/es-mister-helper" cmd "load_core /media/fat/menu.rbf"
 services_start
+# ES restarted itself (QuitMode::RESTART: an update installed from its menu): started afresh once Main_MiSTer
+# has loaded the menu core again (/tmp/CORENAME still says MENU meanwhile: a few seconds first), as when started
+# while the MiSTer menu is shown, and with the environment of a fresh start (nothing this script exported for
+# ES). This script's file may be the update's new one by now (mistercera-update.sh moved it into place): bash
+# goes on reading the old one, and the new one starts.
+if [ -f /tmp/restart.please ]; then
+	rm -f /tmp/restart.please
+	echo "== $(date '+%F %T') ES starts again in 4 s ($(cat "$ES/version.info" 2>/dev/null))"
+	setsid env -i PATH="$PATH" HOME=/root TERM="${TERM:-linux}" bash -c 'sleep 4; exec bash "$1"' _ "$ES/es-mister.sh" \
+		</dev/null >/dev/null 2>&1 &
+fi

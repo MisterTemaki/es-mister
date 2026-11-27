@@ -1,4 +1,7 @@
 #include "guis/GuiMenu.h"
+#ifdef MISTER
+#include "guis/GuiMisterUpdate.h"
+#endif
 
 #include "components/OptionListComponent.h"
 #include "components/SliderComponent.h"
@@ -1188,6 +1191,18 @@ void GuiMenu::openDeveloperSettings()
 void GuiMenu::openUpdatesSettings(bool selectTorrentService)
 {
 	GuiSettings *updateGui = new GuiSettings(mWindow, _("UPDATES & DOWNLOADS").c_str());
+
+#ifdef MISTER
+	// this frontend itself, from its latest release on GitHub (GuiMisterUpdate)
+	updateGui->addGroup("MISTERCERA FE " + ApiSystem::getInstance()->getVersion());
+	updateGui->addEntry(_("UPDATE MISTERCERA FE"), true, [this]
+	{
+		if (!checkNetwork())
+			return;
+
+		MisterUpdate::check(mWindow);
+	});
+#endif
 
 	updateGui->addGroup(_("DOWNLOADS"));
 
